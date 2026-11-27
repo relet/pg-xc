@@ -2144,11 +2144,13 @@ for filename in os.listdir("./sources/txt"):
             if fromamsl is not None:
                 ctx.lastv = None
                 # SPECIAL CASE #6/#7: Finalization conditions
-                # - Skip Geiteryggen (#6)
+                # - Skip RMZ/TMZ areas (#6): their "Class:" line follows the
+                #   vertical limits in the source, so finalizing here would
+                #   produce a feature without a class (see ENR-2.2 section 8).
                 # - Allow Romerike/Oslo without upper limit (#7)
                 # Finalize if: special doc types OR TIZ/CTR in name have final coord
                 should_finalize = (((cta_aip or airsport_aip or aip_sup or tia_aip or (ctx.aipname and ("TIZ" in ctx.aipname or "CTR" in ctx.aipname))) and (ctx.finalcoord or tia_aip_acc))
-                                  and not (ctx.aipname and "Geiteryggen" in ctx.aipname))
+                                  and not (ctx.aipname and "RMZ" in ctx.aipname))
                 if should_finalize:
                     logger.debug("Finalizing poly: Vertl complete.")
                     ctx.feature, ctx.obj = finalize(ctx.feature, ctx.features, ctx.obj, source, ctx.aipname, cta_aip, restrict_aip, aip_sup, tia_aip, military_aip, feature_end_notam=ctx.end_notam)
@@ -2223,6 +2225,7 @@ for filename in os.listdir("./sources/txt"):
     end_notam = False
     sanntid = False
     skip_tia = False
+    skip_fab = False
     tia_aip_acc = False
     vcuts = None
 
@@ -2233,12 +2236,24 @@ for filename in os.listdir("./sources/txt"):
             column_parsing = []
 
         if tia_aip:
-            if "Norway ACC sectorization" in line:
+            if "ACC sectorization" in line:
+                # Section header name changed over AIRAC cycles
+                # ("Norway ACC sectorization" -> "Polaris ACC sectorization");
+                # match on the stable suffix only.
                 logger.debug("SECTORIZATION START")
                 tia_aip_acc = True
                 skip_tia = False
             if "Functional Airspace block" in line:
-                break
+                # FAB section is reference-only (no coordinates/geometry);
+                # skip it but keep parsing subsequent sections (e.g. RMZ/TMZ).
+                logger.debug("Skipping Functional Airspace block section (no usable geometry)")
+                skip_fab = True
+                tia_aip_acc = False
+            if "Radio Mandatory Zone" in line:
+                logger.debug("RMZ/TMZ section START")
+                skip_fab = False
+            if skip_fab:
+                continue
             if tia_aip_acc and ("1     " in line):
                 column_parser.detect_columns_from_pattern(line, tia_aip_acc=True)
             if "ADS areas" in line:

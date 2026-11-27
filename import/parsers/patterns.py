@@ -67,7 +67,7 @@ class RegexPatterns:
             )?
             (?:                             # Airspace type designator
                 TRIDENT|ADS|HTZ|AOR|RMZ|ATZ|FAB|TMA|TIA|TIA/RMZ|CTA|CTR|CTR,|TIZ|FIR
-                |OCEANIC\ FIR|CTR/TIZ|TIZ/RMZ|RMZ/TMZ
+                |OCEANIC\ FIR|CTR/TIZ|TIZ/RMZ|RMZ/TMZ|RMZ_TMZ
             )
             (?:\ (?:West|Centre|[a-z]))?    # Optional sub-area suffix (sector letter or word)
             |                               # -- OR second alternative --
